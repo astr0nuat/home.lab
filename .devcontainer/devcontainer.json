@@ -15,7 +15,7 @@
   ],
   "containerEnv": { "CLAUDE_CONFIG_DIR": "/home/dev/.claude" },
 
-  "postCreateCommand": "ansible-galaxy collection install -r ansible/requirements.yml",
+  //"postCreateCommand": "ansible-galaxy collection install -r ansible/requirements.yml",
 
   "runArgs": [
     "--userns=keep-id",
