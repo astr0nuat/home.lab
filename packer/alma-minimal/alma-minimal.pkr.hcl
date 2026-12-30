@@ -123,7 +123,7 @@ build {
   sources = ["source.proxmox-iso.alma-minimal-golden"]
 
   provisioner "file" {
-    source = "../../keys/ansible.pub"
+    source = "../../pubkeys/ansible.pub"
     destination = "/tmp/ansible.pub"
   }
 
