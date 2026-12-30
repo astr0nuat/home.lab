@@ -30,10 +30,6 @@ module "fcos-pihole" {
   source = "./modules/fcos-pihole/"
 }
 
-module "hubble" {
-  source = "./modules/hubble/"
-}
-
 module "fcos-k8s" {
   source = "./modules/fcos-k8s/"
 }
