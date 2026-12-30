@@ -1,9 +1,8 @@
 ---
-- name: Apply base hardening to all hosts, add DNS, and add step-ca
-  hosts: all
+- name: Apply base hardening and DNS to all non-CoreOS hosts
+  hosts: all:!coreos
   become: true
 
   roles:
     - role: basehardening
     - role: pihole_dns
-    - role: step_ca
