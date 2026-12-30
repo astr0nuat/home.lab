@@ -16,6 +16,7 @@ Secrets for all tools are stored in direnv/.envrc.
 - [`ansible/`](ansible/) — Post-boot configuration and hardening
 - [`gitops/`](gitops/) — Argo CD app-of-apps: everything running in k3s
 - [`docs/`](docs/) — Operational runbooks
+- [`.devcontainer/`](.devcontainer/) — Fedora-based dev container with the lab tooling
 
 ---
 
@@ -61,8 +62,7 @@ ansible-playbook playbooks/site.yml
 | `basehardening` | Common hardening across all hosts |
 | `pihole_dns` | Points every host at Pi-hole for `home.lab` resolution |
 | `step_ca` | Stands up the internal Smallstep CA on sirius (ACME at `sirius.home.lab:8443`) |
-
-Hubble runs Ollama behind Caddy, which pulls its cert from step-ca over ACME (`playbooks/hubble.yml`).
+==TODO:== Need to move this to it's own node
 
 ## Kubernetes
 
@@ -98,6 +98,12 @@ ansible-playbook playbooks/k3s.yml
 
 The server's kubeconfig is fetched back to the jumphost (sirius) and repointed at `k8sapi.home.lab` for local `kubectl` use.
 
+Once Harbor is running, a separate playbook makes every node trust it (step-ca root cert, containerd registry config, and a hosts entry so image pulls don't depend on Pi-hole). It restarts k3s one node at a time if anything changed:
+
+```bash
+ansible-playbook playbooks/k3s-registry.yml
+```
+
 ## GitOps (Argo CD)
 
 Everything running inside the cluster is managed by Argo CD using the app-of-apps pattern. Argo CD is bootstrapped once with Ansible, then manages itself and everything else from this repo:
@@ -113,8 +119,8 @@ The root app ([`gitops/bootstrap/root-app.yaml`](gitops/bootstrap/root-app.yaml)
 
 | Path | Contents |
 |------|----------|
-| [`gitops/apps/platform/`](gitops/apps/platform/) | cert-manager, sealed-secrets, cloudnative-pg, reloader, kube-prometheus-stack, cluster-config |
-| [`gitops/apps/applications/`](gitops/apps/applications/) | homepage, miniflux, uptime-kuma |
+| [`gitops/apps/platform/`](gitops/apps/platform/) | cert-manager, sealed-secrets, cloudnative-pg, reloader, kube-prometheus-stack, harbor, system-upgrade-controller, cluster-config |
+| [`gitops/apps/applications/`](gitops/apps/applications/) | homepage, miniflux, uptime-kuma, logans-library, atlas |
 
 Secrets are committed encrypted with [Sealed Secrets](docs/sealed-secrets.md); cert-manager issues TLS from the step-ca `ClusterIssuer`.
 
@@ -128,11 +134,18 @@ Everything is reachable at `*.home.lab` (resolved via Pi-hole):
 | OPNsense | https://10.0.0.1/ | Firewall |
 | Pi-hole | http://pihole.home.lab/admin | DNS sinkhole |
 | Argo CD | https://argocd.home.lab/ | GitOps |
+| Harbor | https://harbor.home.lab/ | Container registry |
 | Grafana | https://grafana.home.lab/ | Infra monitoring |
 | Prometheus | https://prometheus.home.lab/ | Metrics |
 | Uptime Kuma | https://uptime-kuma.home.lab/ | Uptime monitoring |
 | Miniflux | https://miniflux.home.lab/ | RSS reader |
+| Logan's Library | https://library.home.lab/ | Personal book library |
+| Atlas | https://atlas.home.lab/ | Personal WiGLE map |
 | Homepage | https://homepage.home.lab/ | Dashboard |
+
+## Secret Scanning
+
+[Gitleaks](.github/workflows/gitleaks.yml) runs on pull requests, pushes to `master`, and daily. Sealed Secrets ciphertext is allowlisted in [`.gitleaks.toml`](.gitleaks.toml).
 
 ## Prerequisites
 
@@ -154,4 +167,10 @@ source ~/.zshrc
 
 ```bash
 direnv allow
+```
+
+**3. Set the Packer build password.** `root_password` has no default, so set it in `.envrc`. It's only used during the build; root is locked in the finished template:
+
+```bash
+export PKR_VAR_root_password='<temporary password>'
 ```
